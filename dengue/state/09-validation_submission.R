@@ -145,6 +145,36 @@ submission |>
     }
   )
 
+# QA
+
+expected_validation_windows <- tibble::tribble(
+  ~.split_id, ~start,              ~end,                ~weeks,
+  "1",        as.Date("2022-10-09"), as.Date("2023-10-01"), 52L,
+  "2",        as.Date("2023-10-08"), as.Date("2024-09-29"), 52L,
+  "3",        as.Date("2024-10-06"), as.Date("2025-09-28"), 52L,
+  "4",        as.Date("2025-10-05"), as.Date("2026-10-04"), 53L
+)
+
+submission_qa <- submission |>
+  dplyr::group_by(.split_id, uf_code) |>
+  dplyr::summarise(
+    start = min(date),
+    end = max(date),
+    weeks = dplyr::n_distinct(date),
+    .groups = "drop"
+  ) |>
+  dplyr::left_join(
+    expected_validation_windows,
+    by = ".split_id",
+    suffix = c("_actual", "_expected")
+  )
+
+stopifnot(
+  all(submission_qa$start_actual == submission_qa$start_expected),
+  all(submission_qa$end_actual == submission_qa$end_expected),
+  all(submission_qa$weeks_actual == submission_qa$weeks_expected)
+)
+
 # Save one file with all validation splits --------------------------------
 
 submission |> 
